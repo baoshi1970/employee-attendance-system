@@ -1,0 +1,134 @@
+// Prisma Schema for Employee Attendance System
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EARLY_LEAVE
+  ABSENT
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  PERSONAL
+  MATERNITY
+  PATERNITY
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum UserRole {
+  EMPLOYEE
+  MANAGER
+  HR
+  ADMIN
+}
+
+// Models
+model Role {
+  id          UUID   @id @default(uuid_generate_v4())
+  name        String @unique
+  permissions Json   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+}
+
+model Department {
+  id        UUID   @id @default(uuid_generate_v4())
+  name      String
+  code      String @unique
+  managerId UUID?
+  manager   User?  @relation("DepartmentManager")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+}
+
+model User {
+  id           UUID    @id @default(uuid_generate_v4())
+  employeeId   String  @unique @default("EMP000000")
+  email        String  @unique
+  passwordHash String
+  name         String
+  departmentId UUID?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  roleId       UUID?
+  role         Role?    @relation(fields: [roleId], references: [id])
+  phone        String?
+  hireDate     DateTime?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  attendanceRecords AttendanceRecord[]
+  leaveRequests     LeaveRequest[]      @relation("UserLeaveRequests")
+  approvedLeaveRequests LeaveRequest[]  @relation("ApproverLeaveRequests")
+  qrCodes           QRCode[]
+  managedDepartments Department[]       @relation("DepartmentManager")
+}
+
+model QRCode {
+  id        UUID    @id @default(uuid_generate_v4())
+  userId    UUID?
+  user      User?   @relation(fields: [userId], references: [id])
+  codeData  String  @unique
+  issuedAt  DateTime @default(now())
+  expiresAt DateTime
+  isActive  Boolean  @default(true)
+  usageCount Int     @default(0)
+  createdAt DateTime @default(now())
+
+  attendanceRecords AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id           Long             @id @default(autoincrement())
+  userId       UUID
+  user         User             @relation(fields: [userId], references: [id])
+  checkInTime  DateTime
+  checkOutTime DateTime?
+  date         DateTime
+  status       AttendanceStatus @default(PRESENT)
+  workHours    Decimal          @default(0) @db.Decimal(4, 2)
+  qrCodeId     UUID?
+  qrCode       QRCode?          @relation(fields: [qrCodeId], references: [id])
+  notes        String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model LeaveRequest {
+  id             Long        @id @default(autoincrement())
+  userId         UUID
+  user           User        @relation("UserLeaveRequests", fields: [userId], references: [id])
+  leaveType      LeaveType
+  startDate      DateTime
+  endDate        DateTime
+  days           Decimal     @db.Decimal(4, 1)
+  reason         String?
+  status         LeaveStatus @default(PENDING)
+  approverId     UUID?
+  approver       User?       @relation("ApproverLeaveRequests", fields: [approverId], references: [id])
+  approvedAt     DateTime?
+  rejectionReason String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
