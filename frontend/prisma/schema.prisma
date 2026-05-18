@@ -41,9 +41,9 @@ enum UserRole {
 
 // Models
 model Role {
-  id          UUID   @id @default(uuid_generate_v4())
-  name        String @unique
-  permissions Json   @default("{}")
+  id          String   @id @db.Uuid @default(uuid())
+  name        String   @unique
+  permissions Json     @default("{}")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -51,11 +51,11 @@ model Role {
 }
 
 model Department {
-  id        UUID   @id @default(uuid_generate_v4())
+  id        String   @id @db.Uuid @default(uuid())
   name      String
-  code      String @unique
-  managerId UUID?
-  manager   User?  @relation("DepartmentManager")
+  code      String   @unique
+  managerId String?  @db.Uuid
+  manager   User?    @relation("DepartmentManager", fields: [managerId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -63,14 +63,14 @@ model Department {
 }
 
 model User {
-  id           UUID    @id @default(uuid_generate_v4())
-  employeeId   String  @unique @default("EMP000000")
-  email        String  @unique
+  id           String   @id @db.Uuid @default(uuid())
+  employeeId   String   @unique @default("EMP000000")
+  email        String   @unique
   passwordHash String
   name         String
-  departmentId UUID?
+  departmentId String?  @db.Uuid
   department   Department? @relation(fields: [departmentId], references: [id])
-  roleId       UUID?
+  roleId       String?  @db.Uuid
   role         Role?    @relation(fields: [roleId], references: [id])
   phone        String?
   hireDate     DateTime?
@@ -78,37 +78,37 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  attendanceRecords AttendanceRecord[]
-  leaveRequests     LeaveRequest[]      @relation("UserLeaveRequests")
-  approvedLeaveRequests LeaveRequest[]  @relation("ApproverLeaveRequests")
-  qrCodes           QRCode[]
-  managedDepartments Department[]       @relation("DepartmentManager")
+  attendanceRecords     AttendanceRecord[]
+  leaveRequests         LeaveRequest[] @relation("UserLeaveRequests")
+  approvedLeaveRequests LeaveRequest[] @relation("ApproverLeaveRequests")
+  qrCodes               QRCode[]
+  managedDepartments    Department[]   @relation("DepartmentManager")
 }
 
 model QRCode {
-  id        UUID    @id @default(uuid_generate_v4())
-  userId    UUID?
-  user      User?   @relation(fields: [userId], references: [id])
-  codeData  String  @unique
-  issuedAt  DateTime @default(now())
-  expiresAt DateTime
-  isActive  Boolean  @default(true)
-  usageCount Int     @default(0)
-  createdAt DateTime @default(now())
+  id         String   @id @db.Uuid @default(uuid())
+  userId     String?  @db.Uuid
+  user       User?    @relation(fields: [userId], references: [id])
+  codeData   String   @unique
+  issuedAt   DateTime @default(now())
+  expiresAt  DateTime
+  isActive   Boolean  @default(true)
+  usageCount Int      @default(0)
+  createdAt  DateTime @default(now())
 
   attendanceRecords AttendanceRecord[]
 }
 
 model AttendanceRecord {
-  id           Long             @id @default(autoincrement())
-  userId       UUID
+  id           BigInt           @id @default(autoincrement())
+  userId       String           @db.Uuid
   user         User             @relation(fields: [userId], references: [id])
   checkInTime  DateTime
   checkOutTime DateTime?
   date         DateTime
   status       AttendanceStatus @default(PRESENT)
   workHours    Decimal          @default(0) @db.Decimal(4, 2)
-  qrCodeId     UUID?
+  qrCodeId     String?          @db.Uuid
   qrCode       QRCode?          @relation(fields: [qrCodeId], references: [id])
   notes        String?
   createdAt    DateTime         @default(now())
@@ -116,19 +116,19 @@ model AttendanceRecord {
 }
 
 model LeaveRequest {
-  id             Long        @id @default(autoincrement())
-  userId         UUID
-  user           User        @relation("UserLeaveRequests", fields: [userId], references: [id])
-  leaveType      LeaveType
-  startDate      DateTime
-  endDate        DateTime
-  days           Decimal     @db.Decimal(4, 1)
-  reason         String?
-  status         LeaveStatus @default(PENDING)
-  approverId     UUID?
-  approver       User?       @relation("ApproverLeaveRequests", fields: [approverId], references: [id])
-  approvedAt     DateTime?
+  id              BigInt      @id @default(autoincrement())
+  userId          String      @db.Uuid
+  user            User        @relation("UserLeaveRequests", fields: [userId], references: [id])
+  leaveType       LeaveType
+  startDate       DateTime
+  endDate         DateTime
+  days            Decimal     @db.Decimal(4, 1)
+  reason          String?
+  status          LeaveStatus @default(PENDING)
+  approverId      String?     @db.Uuid
+  approver        User?       @relation("ApproverLeaveRequests", fields: [approverId], references: [id])
+  approvedAt      DateTime?
   rejectionReason String?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 }
